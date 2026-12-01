@@ -1,0 +1,1 @@
+AS Studio Source Viewer\nRelease: 3.0.1-null-attribute-fix\nDate: 2026-11-21\n
