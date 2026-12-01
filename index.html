@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AS Studio Source Viewer — Website Asset Collector</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <h1>AS Studio Source Viewer</h1>
+        <p class="subtitle">Website Source Viewer &amp; ZIP Builder</p>
+      </div>
+      <div class="status-pill" id="api-status">Checking API...</div>
+    </header>
+
+    <section class="panel">
+      <p class="hint" id="api-hint">Backend connection is automatic. No setup required.</p>
+    </section>
+
+    <section class="panel">
+      <form id="crawl-form" class="crawl-form">
+        <div class="input-row">
+          <input type="url" id="target-url" required placeholder="https://example.com" />
+          <button type="submit" id="start-btn" class="btn primary">Get Source Code</button>
+          <button type="button" id="resume-btn" class="btn secondary" disabled>Resume</button>
+          <a class="btn secondary" href="source.html">Open Separate Source &amp; Assets Page</a>
+          <a class="btn secondary" href="devtools.html">Open Developer Tools</a>
+          <a id="download-link" class="btn success disabled" href="#" download>Build ZIP &amp; Download</a>
+        </div>
+        <div class="mode-row">
+          <label for="crawl-mode"><strong>Crawl Mode</strong></label>
+          <select id="crawl-mode" aria-label="Crawl mode">
+            <option value="template" selected>Single Template Only — page + required assets</option>
+            <option value="full">Full Website — follow internal pages</option>
+          </select>
+          <p class="hint">Get Source Code collects the selected page and its dependencies. Build ZIP & Download creates a fresh ZIP with all collected files inside one folder named after the page.</p>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="same-origin-only" checked />
+          Keep page navigation same-origin (external asset dependencies are allowed)
+        </label>
+      </form>
+    </section>
+
+    <section class="panel progress-panel" aria-live="polite">
+      <div class="progress-heading">
+        <strong id="progress-label">Crawl progress</strong>
+        <span id="progress-percent">0%</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Crawl progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <p class="progress-detail" id="progress-detail">Waiting to start…</p>
+      <div id="cooldown-box" class="cooldown-box" hidden><strong>⏳ Resume available in <span id="cooldown-timer">00:00</span></strong><p id="crawl-warning" class="crawl-warning">HTTP 429 rate limit. Crawler temporarily paused.</p></div>
+      <div id="crawl-error-warning" class="crawl-error-warning" hidden></div>
+    </section>
+
+    <section class="panel stats-panel" id="stats-panel">
+      <div class="stat-box"><span class="stat-label">Status</span><strong id="st-status">Idle</strong></div>
+      <div class="stat-box"><span class="stat-label">Discovered</span><strong id="st-discovered">0</strong></div>
+      <div class="stat-box"><span class="stat-label">Downloaded</span><strong id="st-downloaded">0</strong></div>
+      <div class="stat-box"><span class="stat-label">Queue Left</span><strong id="st-queue">0</strong></div>
+      <div class="stat-box"><span class="stat-label">Total Size</span><strong id="st-bytes">0 B</strong></div>
+      <div class="stat-box"><span class="stat-label">Failed / Blocked</span><strong id="st-failed">0</strong></div>
+    </section>
+
+    <section class="panel assets-library">
+      <h2>Source Code &amp; Assets Library</h2>
+      <p class="hint">Files type-wise. Text-based source files can be copied; media files are listed with their type and size.</p>
+      <div id="asset-counts" class="asset-counts"></div>
+      <div class="asset-toolbar">
+        <input type="text" id="asset-search" placeholder="Search file name, type or URL..." />
+        <select id="asset-type-filter" aria-label="Filter assets by type">
+          <option value="all">All file types</option>
+          <option value="code">Code files</option>
+          <option value="image">Images</option>
+          <option value="video">Videos</option>
+          <option value="audio">Music / Audio</option>
+          <option value="font">Fonts</option>
+          <option value="document">Documents</option>
+          <option value="other">Other files</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Type</th><th>Status</th><th>Size</th><th>Action</th></tr></thead>
+          <tbody id="asset-library-body"><tr><td colspan="5" class="empty">Start a crawl to list collected files.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel diagnostics-panel">
+      <h2>Crawl Error Logs</h2>
+      <p class="hint">Agar koi website ya asset fail hota hai, yahan exact URL, HTTP status aur reason milega. Copy Logs karke support mein bhej sakte ho.</p>
+      <div class="input-row">
+        <button type="button" id="refresh-logs-btn" class="btn secondary">Refresh Logs</button>
+        <button type="button" id="copy-logs-btn" class="btn primary">Copy Logs</button>
+        <button type="button" id="clear-logs-btn" class="btn danger">Clear Logs</button>
+      </div>
+      <pre id="error-log-output" class="error-log-output">Crawl start hone ke baad diagnostic logs yahan dikhenge.</pre>
+    </section>
+
+    <section class="panel">
+      <h2>Collected &amp; Accounted Assets Manifest</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Archive Path</th>
+              <th>Status</th>
+              <th>Bytes</th>
+              <th>Source URL / Reason</th>
+            </tr>
+          </thead>
+          <tbody id="manifest-body">
+            <tr><td colspan="4" class="empty">No assets collected yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel"><h2>Full source moved</h2><p class="hint">Complete source code, individual file viewing, copy and asset downloads ab alag page par hain. Dono processes independent hain.</p><a class="btn primary" href="source.html">Open Source &amp; Assets Page</a></section>
+
+  </div>
+  <script src="assets/app.js"></script>
+</body>
+</html>
